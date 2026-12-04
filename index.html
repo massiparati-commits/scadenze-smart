@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#315caa">
+<title>Scadenze Smart</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#172033;background:#f4f6fb}
+*{box-sizing:border-box}body{margin:0}header{background:#315caa;color:white;padding:22px max(18px,calc((100% - 980px)/2));}
+h1{margin:0;font-size:1.55rem}header p{margin:5px 0 0;color:#e3eaff}
+main{max-width:980px;margin:22px auto;padding:0 16px 40px;display:grid;grid-template-columns: minmax(0,1fr) minmax(280px,.8fr);gap:18px}
+.panel{background:white;border:1px solid #e1e6f0;border-radius:16px;padding:18px;box-shadow:0 4px 18px #1720330a}
+h2{font-size:1.08rem;margin:0 0 14px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:16px}
+.stat{background:#f1f4fa;border-radius:12px;padding:12px}.stat b{display:block;font-size:1.45rem}.stat span{font-size:.8rem;color:#64708a}
+label{display:block;font-size:.86rem;font-weight:650;margin:10px 0 5px}
+input,select,button{font:inherit}input,select{width:100%;padding:10px 11px;border:1px solid #ccd4e2;border-radius:9px;background:white;color:#172033}
+button{border:0;border-radius:9px;padding:10px 13px;background:#315caa;color:white;font-weight:650;cursor:pointer}
+button.secondary{background:#edf1f8;color:#24324d}button.danger{background:#fff0f0;color:#a52a2a}
+button:disabled{opacity:.5;cursor:not-allowed}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.formgrid .wide{grid-column:1/-1}
+.list{display:grid;gap:9px;margin-top:12px}.item{border:1px solid #e2e7f0;border-radius:12px;padding:12px;display:flex;gap:10px;align-items:flex-start}
+.item.done{opacity:.62}.item.done .name{text-decoration:line-through}.item .grow{flex:1;min-width:0}.name{font-weight:700;overflow-wrap:anywhere}.meta{font-size:.8rem;color:#66718a;margin-top:3px}
+.tag{display:inline-block;font-size:.72rem;padding:3px 7px;border-radius:20px;background:#eef2fa;color:#42516d;margin:5px 4px 0 0}
+.tag.high{background:#fff0ef;color:#a52a2a}.tag.over{background:#fff0e2;color:#995000}.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.actions button{font-size:.78rem;padding:6px 9px}.filters{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.filters button.active{background:#315caa;color:white}.calendar-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.calendar-head strong{font-size:1rem}.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.dayname{font-size:.72rem;color:#68738a;padding:5px 0}.day{min-height:42px;border-radius:9px;background:#f5f7fb;color:#28334a;padding:5px 2px;font-size:.83rem;position:relative}
+.day.muted{opacity:.35}.day.today{outline:2px solid #315caa}.day.selected{background:#315caa;color:white}.day.has:after{content:"";width:5px;height:5px;background:#e18a32;border-radius:50%;position:absolute;bottom:4px;left:calc(50% - 2px)}
+.day.selected.has:after{background:white}.calendar-note{font-size:.8rem;color:#68738a;margin:12px 0 0}
+.reminder{background:#f0f5ff;border:1px solid #dce7ff;border-radius:11px;padding:11px;font-size:.85rem;margin-top:12px}
+.notice{font-size:.8rem;color:#65718a;line-height:1.45}.empty{color:#7a8497;text-align:center;padding:20px 8px}
+@media(max-width:760px){main{grid-template-columns:1fr;margin-top:14px}.formgrid{grid-template-columns:1fr 1fr}}
+</style>
+
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#315caa">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg">
+</head>
+<body>
+<header><h1>📅 Scadenze Smart</h1><p>Le tue date importanti, in ordine.</p></header>
+<main>
+<section>
+ <div class="stats">
+  <div class="stat"><b id="pending">0</b><span>Da fare</span></div>
+  <div class="stat"><b id="overdue">0</b><span>Scadute</span></div>
+  <div class="stat"><b id="done">0</b><span>Completate</span></div>
+ </div>
+ <div class="panel">
+  <h2>＋ Nuova scadenza</h2>
+  <form id="form">
+   <label for="title">Descrizione</label><input id="title" required maxlength="100" placeholder="Es. Pagare bolletta">
+   <div class="formgrid">
+    <div><label for="date">Data</label><input id="date" type="date" required></div>
+    <div><label for="category">Categoria</label><select id="category"><option>Personale</option><option>Casa</option><option>Lavoro</option><option>Auto</option><option>Salute</option><option>Pagamenti</option><option>Documenti</option><option>Altro</option></select></div>
+    <div class="wide"><label for="priority">Priorità</label><select id="priority"><option>Media</option><option>Alta</option><option>Bassa</option></select></div>
+   </div>
+   <div style="margin-top:14px"><button type="submit">Aggiungi scadenza</button></div>
+  </form>
+ </div>
+ <div class="panel" style="margin-top:16px">
+  <h2>Le mie scadenze</h2>
+  <div class="filters">
+   <button class="secondary active" data-filter="Tutte">Tutte</button>
+   <button class="secondary" data-filter="Da fare">Da fare</button>
+   <button class="secondary" data-filter="Completate">Completate</button>
+  </div>
+  <div id="items" class="list"></div>
+ </div>
+</section>
+<aside>
+ <div class="panel">
+  <div class="calendar-head"><button class="secondary" id="prev" aria-label="Mese precedente">‹</button><strong id="month"></strong><button class="secondary" id="next" aria-label="Mese successivo">›</button></div>
+  <div class="calgrid" id="calendar"></div>
+  <p class="calendar-note">I puntini indicano i giorni con una scadenza. Seleziona un giorno per filtrare l'elenco.</p>
+  <div id="selectedInfo" class="reminder">Seleziona un giorno per vedere le scadenze.</div>
+ </div>
+ <div class="panel" style="margin-top:16px">
+  <h2>🔔 Promemoria</h2>
+  <p class="notice">Promemoria impostati: 7 giorni prima, 3 giorni prima, 1 giorno prima e il giorno stesso.</p>
+  <button id="enable" style="width:100%">Attiva notifiche del browser</button>
+  <p id="notifStatus" class="notice" aria-live="polite">Le notifiche vengono controllate mentre questa pagina è aperta. Consenti le notifiche quando richiesto.</p>
+  <div class="reminder"><b>Salvataggio automatico</b><br>Le scadenze vengono salvate in questo browser su questo dispositivo.</div>
+ </div>
+</aside>
+</main>
+<script>
+const KEY='scadenze-smart-v1';
+let tasks=[];
+try{tasks=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(tasks))tasks=[]}catch(e){tasks=[]}
+let filter='Tutte', selectedDate=null, view=new Date(); view.setDate(1);
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fmt=s=>parse(s).toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit',year:'numeric'});
+const today=()=>iso(new Date());
+function save(){localStorage.setItem(KEY,JSON.stringify(tasks));render()}
+function render(){
+ const open=tasks.filter(t=>!t.done);
+ $('pending').textContent=open.length;
+ $('overdue').textContent=open.filter(t=>t.date<today()).length;
+ $('done').textContent=tasks.filter(t=>t.done).length;
+ let list=tasks.filter(t=>filter==='Tutte'||(filter==='Da fare'&&!t.done)||(filter==='Completate'&&t.done));
+ if(selectedDate)list=list.filter(t=>t.date===selectedDate);
+ list.sort((a,b)=>a.date.localeCompare(b.date));
+ $('items').innerHTML=list.length?'':'<div class="empty">Nessuna scadenza in questa sezione.</div>';
+ for(const t of list){
+  const el=document.createElement('div');el.className='item'+(t.done?' done':'');
+  const check=document.createElement('input');check.type='checkbox';check.checked=t.done;check.setAttribute('aria-label','Segna completata');check.addEventListener('change',()=>{t.done=check.checked;save()});
+  const grow=document.createElement('div');grow.className='grow';
+  const name=document.createElement('div');name.className='name';name.textContent=t.title;
+  const meta=document.createElement('div');meta.className='meta';meta.textContent=fmt(t.date)+' · '+t.category;
+  const tags=document.createElement('div');
+  const p=document.createElement('span');p.className='tag '+(t.priority==='Alta'?'high':'');p.textContent='Priorità '+t.priority;tags.append(p);
+  if(!t.done&&t.date<today()){const o=document.createElement('span');o.className='tag over';o.textContent='Scaduta';tags.append(o)}
+  const actions=document.createElement('div');actions.className='actions';
+  const del=document.createElement('button');del.className='danger';del.textContent='Elimina';del.addEventListener('click',()=>{if(confirm('Eliminare questa scadenza?')){tasks=tasks.filter(x=>x.id!==t.id);save()}});
+  actions.append(del);grow.append(name,meta,tags,actions);el.append(check,grow);$('items').append(el);
+ }
+ document.querySelectorAll('[data-filter]').forEach(b=>b.classList.toggle('active',b.dataset.filter===filter));
+ renderCalendar();
+}
+function renderCalendar(){
+ $('month').textContent=view.toLocaleDateString('it-IT',{month:'long',year:'numeric'});
+ const first=new Date(view.getFullYear(),view.getMonth(),1), start=(first.getDay()+6)%7;
+ const days=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
+ const prevDays=new Date(view.getFullYear(),view.getMonth(),0).getDate();
+ const grid=$('calendar');grid.innerHTML='';
+ ['Lun','Mar','Mer','Gio','Ven','Sab','Dom'].forEach(x=>{const n=document.createElement('div');n.className='dayname';n.textContent=x;grid.append(n)});
+ for(let i=0;i<42;i++){
+  let num,dt,muted=false;
+  if(i<start){num=prevDays-start+i+1;dt=new Date(view.getFullYear(),view.getMonth()-1,num);muted=true}
+  else if(i>=start+days){num=i-start-days+1;dt=new Date(view.getFullYear(),view.getMonth()+1,num);muted=true}
+  else{num=i-start+1;dt=new Date(view.getFullYear(),view.getMonth(),num)}
+  const key=iso(dt),b=document.createElement('button');b.className='day'+(muted?' muted':'')+(key===today()?' today':'')+(key===selectedDate?' selected':'')+(tasks.some(t=>t.date===key&&!t.done)?' has':'');b.textContent=num;
+  b.addEventListener('click',()=>{selectedDate=selectedDate===key?null:key;render()});grid.append(b);
+ }
+ $('selectedInfo').textContent=selectedDate?`Giorno selezionato: ${fmt(selectedDate)}. ${tasks.filter(t=>t.date===selectedDate).length} scadenze.`:'Seleziona un giorno per vedere le scadenze.';
+}
+$('prev').onclick=()=>{view.setMonth(view.getMonth()-1);renderCalendar()};
+$('next').onclick=()=>{view.setMonth(view.getMonth()+1);renderCalendar()};
+document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;selectedDate=null;render()});
+$('form').addEventListener('submit',e=>{e.preventDefault();tasks.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),title:$('title').value.trim(),date:$('date').value,category:$('category').value,priority:$('priority').value,done:false,notified:[]});$('form').reset();save()});
+$('enable').onclick=async()=>{
+ if(!('Notification'in window)){$('notifStatus').textContent='Questo browser non supporta le notifiche.';return}
+ try{const p=await Notification.requestPermission();$('notifStatus').textContent=p==='granted'?'Notifiche autorizzate. I promemoria saranno controllati mentre la pagina resta aperta.': 'Permesso notifiche non concesso.';checkReminders()}catch(e){$('notifStatus').textContent='Impossibile richiedere il permesso in questo contesto.'}
+};
+function checkReminders(){
+ if(!('Notification'in window)||Notification.permission!=='granted')return;
+ const now=new Date();const offsets=[7,3,1,0];let changed=false;
+ tasks.forEach(t=>{
+  if(t.done)return;
+  const due=parse(t.date);const diff=Math.round((new Date(due.getFullYear(),due.getMonth(),due.getDate())-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/86400000);
+  if(offsets.includes(diff)){
+   const key=String(diff);t.notified=t.notified||[];
+   if(!t.notified.includes(key)){
+    try{new Notification('Scadenza in '+(diff===0?'scadenza oggi':diff+' giorni'),{body:t.title+' · '+fmt(t.date),tag:'scadenza-'+t.id+'-'+key});t.notified.push(key);changed=true}catch(e){}
+   }
+  }
+ });
+ if(changed)localStorage.setItem(KEY,JSON.stringify(tasks));
+}
+if('Notification'in window&&Notification.permission==='granted')$('notifStatus').textContent='Notifiche già autorizzate. I promemoria vengono controllati mentre la pagina resta aperta.';
+render();checkReminders();setInterval(checkReminders,60000);
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err => {
+      console.warn('Registrazione service worker non riuscita:', err);
+    });
+  });
+}
+</script>
+</body></html>
